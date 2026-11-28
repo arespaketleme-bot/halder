@@ -42,6 +42,7 @@ public class Ana extends Activity {
       }
     });
     web.setWebViewClient(new WebViewClient() {
+      @Override public void onPageFinished(WebView v, String url) { sayfaHazir = true; sayfayaBildir(); }
       @Override public boolean shouldOverrideUrlLoading(WebView v, String url) {
         if (url.startsWith("http")) { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); return true; }
         return false;
@@ -52,12 +53,55 @@ public class Ana extends Activity {
     web.loadUrl("file:///android_asset/cerceve.html");
   }
 
-  @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); gelenIsle(i); web.evaluateJavascript("window.gelenVideolar&&gelenVideolar()", null); }
+  @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); gelenIsle(i); sayfayaBildir(); }
+
+  private void sayfayaBildir() {
+    if (sayfaHazir) web.evaluateJavascript("window.gelenVideolar&&gelenVideolar()", null);
+  }
+
+  // Paylaşılan metindeki bağlantıdan videoyu indirir
+  private void baglantiIndir(String metin) {
+    java.util.regex.Matcher m = java.util.regex.Pattern.compile("https?://\\S+").matcher(metin);
+    if (!m.find()) { Toast.makeText(this, "Paylaşılan içerikte bağlantı bulunamadı", Toast.LENGTH_LONG).show(); return; }
+    final String adres = m.group();
+    Toast.makeText(this, "Video indiriliyor…", Toast.LENGTH_SHORT).show();
+    new Thread(new Runnable() { public void run() {
+      String hata = null;
+      try {
+        java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(adres).openConnection();
+        c.setInstanceFollowRedirects(true); c.setConnectTimeout(15000); c.setReadTimeout(30000);
+        c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) HalKompleksi");
+        String tur = c.getContentType();
+        if (c.getResponseCode() >= 400) hata = "Sunucu hatası " + c.getResponseCode();
+        else if (tur == null || !(tur.startsWith("video/") || tur.startsWith("application/octet-stream") || tur.startsWith("application/mp4"))) {
+          hata = "Bu bağlantı bir video dosyası değil, bir sayfa. Videoyu önce telefona indirip dosyayı paylaşın.";
+        } else {
+          File d = new File(getCacheDir(), "gelen"); d.mkdirs();
+          File f = new File(d, "indirilen_" + System.currentTimeMillis() + ".mp4");
+          try (InputStream in = c.getInputStream(); OutputStream o = new FileOutputStream(f)) {
+            byte[] b = new byte[65536]; int r; while ((r = in.read(b)) > 0) o.write(b, 0, r);
+          }
+          gelenler.add(Uri.fromFile(f));
+        }
+      } catch (Exception e) { hata = "İndirilemedi: " + e.getMessage(); }
+      final String h = hata;
+      runOnUiThread(new Runnable() { public void run() {
+        if (h != null) Toast.makeText(Ana.this, h, Toast.LENGTH_LONG).show(); else sayfayaBildir();
+      } });
+    } }).start();
+  }
 
   // Galeriden "Paylaş → Hal Kompleksi" ile gelen videolar
+  private boolean sayfaHazir = false;
+
   private void gelenIsle(Intent i) {
     if (i == null) return;
-    if (Intent.ACTION_SEND.equals(i.getAction())) { Uri u = i.getParcelableExtra(Intent.EXTRA_STREAM); if (u != null) gelenler.add(u); }
+    if (Intent.ACTION_VIEW.equals(i.getAction()) && i.getData() != null) gelenler.add(i.getData());
+    if (Intent.ACTION_SEND.equals(i.getAction())) {
+      Uri u = i.getParcelableExtra(Intent.EXTRA_STREAM);
+      if (u != null) gelenler.add(u);
+      else { String t = i.getStringExtra(Intent.EXTRA_TEXT); if (t != null) baglantiIndir(t); }
+    }
     else if (Intent.ACTION_SEND_MULTIPLE.equals(i.getAction())) { ArrayList<Uri> l = i.getParcelableArrayListExtra(Intent.EXTRA_STREAM); if (l != null) gelenler.addAll(l); }
   }
 
@@ -87,7 +131,10 @@ public class Ana extends Activity {
         return Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP);
       } catch (Exception e) { return ""; }
     }
-    @JavascriptInterface public String gelenTur(int n) { String t = getContentResolver().getType(gelenler.get(n)); return t == null ? "video/mp4" : t; }
+    @JavascriptInterface public String gelenTur(int n) {
+      String t = "file".equals(gelenler.get(n).getScheme()) ? null : getContentResolver().getType(gelenler.get(n));
+      return t == null || !t.startsWith("video/") ? "video/mp4" : t;
+    }
     @JavascriptInterface public void gelenTemizle() { gelenler.clear(); }
 
     @JavascriptInterface public void basla(String ad) throws IOException {
