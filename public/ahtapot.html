@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Aç Köpekbalığı</title>
+<title>Aç Ahtapot</title>
 <style>
   html,body{margin:0;height:100%;background:#03243a;overflow:hidden;font-family:system-ui,sans-serif;color:#fff}
   canvas{display:block;touch-action:none}
@@ -13,15 +13,18 @@
   #menu h1{margin:0;font-size:42px}
   input,button{font-size:18px;padding:10px 16px;border-radius:10px;border:0}
   button{background:#ffb703;font-weight:700;cursor:pointer}
+  #bst{position:fixed;right:calc(24px + env(safe-area-inset-right,0px));bottom:calc(32px + env(safe-area-inset-bottom,0px));width:84px;height:84px;border-radius:50%;background:#ffb70399;font-size:34px;display:none;user-select:none;-webkit-user-select:none;touch-action:none}
+  #bst.on{background:#ffb703}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="hud"></div>
 <div id="board"></div>
+<button id="bst">⚡</button>
 <div id="menu">
-  <h1>🦈 Aç Köpekbalığı</h1>
-  <p id="msg">Küçük balıkları ye, büyü, senden büyüklerden kaç!<br>Fare/parmak ile yönlendir · Tıkla/boşluk: hızlı atılma</p>
+  <h1>🐙 Aç Ahtapot</h1>
+  <p id="msg">Küçük balıkları ye, büyü, senden büyüklerden kaç!<br>Bilgisayar: fare ile yönlendir, tıkla/boşluk ile hızlan<br>Telefon: soldaki joystick ile yönlendir, sağdaki ⚡ ile hızlan</p>
   <input id="name" placeholder="Adın" maxlength="12">
   <button id="play">Oyna</button>
 </div>
@@ -34,7 +37,7 @@ const COLORS=['#ff6b6b','#ffd166','#06d6a0','#a78bfa','#f72585','#4cc9f0','#fb85
 let food=[],sharks=[],player=null,mouse={x:0,y:0},running=false,boost=false,best=0;
 function newFood(){return{x:rnd(0,WORLD),y:rnd(0,WORLD),r:rnd(4,8),c:COLORS[Math.random()*COLORS.length|0],vx:rnd(-.4,.4),vy:rnd(-.4,.4)}}
 function newShark(name,isP){return{x:rnd(200,WORLD-200),y:rnd(200,WORLD-200),r:isP?22:rnd(16,50),a:0,name,isP,
-  c:isP?'#8ecae6':`hsl(${rnd(0,360)|0},45%,60%)`,tx:0,ty:0,t:0,alive:true}}
+  c:isP?'#ff8fab':`hsl(${rnd(0,360)|0},45%,60%)`,tx:0,ty:0,t:0,alive:true}}
 function reset(){food=Array.from({length:700},newFood);
   player=newShark(document.getElementById('name').value.trim()||'Sen',true);
   sharks=[player,...Array.from({length:14},(_,i)=>newShark(NAMES[i%NAMES.length]))]}
@@ -51,7 +54,7 @@ function ai(s){s.t--;
   else if(s.t<=0){let f=food[Math.random()*food.length|0];s.tx=f.x;s.ty=f.y;s.t=90}}
 function step(){
   const cam=player;
-  if(player.alive){player.tx=player.x+mouse.x-W/2;player.ty=player.y+mouse.y-H/2;
+  if(player.alive){if(joy.on&&joy.mag>4){player.tx=player.x+joy.dx*300;player.ty=player.y+joy.dy*300}else if(!touch){player.tx=player.x+mouse.x-W/2;player.ty=player.y+mouse.y-H/2}else{player.tx=player.x;player.ty=player.y}
     if(boost&&player.r>20)player.r-=0.04}
   for(const s of sharks){if(!s.alive)continue;if(!s.isP)ai(s);
     const dx=s.tx-s.x,dy=s.ty-s.y,d=Math.hypot(dx,dy);
@@ -66,19 +69,20 @@ function step(){
       if(b.isP)gameOver();else setTimeout(()=>{Object.assign(b,newShark(b.name))},2000)}}
   for(const f of food){f.x+=f.vx;f.y+=f.vy;if(f.x<0||f.x>WORLD)f.vx*=-1;if(f.y<0||f.y>WORLD)f.vy*=-1}
 }
-function drawShark(s){ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.a);const r=s.r;
-  const flip=Math.abs(((s.a%(2*Math.PI))+2*Math.PI)%(2*Math.PI)-Math.PI)<Math.PI/2;if(flip)ctx.scale(1,-1);
-  const wag=Math.sin(Date.now()/120+s.x)*0.25;
-  ctx.fillStyle=s.c;ctx.beginPath();// kuyruk
-  ctx.save();ctx.translate(-r*1.1,0);ctx.rotate(wag);ctx.moveTo(0,0);ctx.lineTo(-r*0.8,-r*0.7);ctx.lineTo(-r*0.5,0);ctx.lineTo(-r*0.8,r*0.6);ctx.closePath();ctx.fill();ctx.restore();
-  ctx.beginPath();ctx.moveTo(-r*0.2,-r*0.5);ctx.lineTo(-r*0.6,-r*1.15);ctx.lineTo(r*0.3,-r*0.5);ctx.fill();// sırt yüzgeci
-  ctx.beginPath();ctx.ellipse(0,0,r*1.3,r*0.6,0,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#ffffffcc';ctx.beginPath();ctx.ellipse(r*0.1,r*0.25,r*1.05,r*0.3,0,0,Math.PI);ctx.fill();// karın
-  ctx.fillStyle='#000';ctx.beginPath();ctx.arc(r*0.75,-r*0.15,r*0.1,0,7);ctx.fill();
-  ctx.strokeStyle='#0005';ctx.lineWidth=Math.max(1,r*0.05);for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(r*(0.35-i*0.12),-r*0.25);ctx.lineTo(r*(0.3-i*0.12),r*0.15);ctx.stroke()}
+function drawShark(s){const r=s.r,t=Date.now()/150+s.x*0.01;ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.a);
+  ctx.strokeStyle=s.c;ctx.lineCap='round';ctx.lineWidth=Math.max(2,r*0.22);
+  for(let i=0;i<8;i++){const off=(i-3.5)/3.5*r*0.7;ctx.beginPath();ctx.moveTo(-r*0.3,off*0.8);
+    for(let k=1;k<=6;k++){const x=-r*0.3-k*r*0.28,y=off*(1+k*0.12)+Math.sin(t+k*0.9+i)*r*0.12*k/3;ctx.lineTo(x,y)}ctx.stroke()}
+  ctx.fillStyle=s.c;ctx.beginPath();ctx.ellipse(r*0.15,0,r*0.95,r*0.8,0,0,7);ctx.fill();
+  ctx.fillStyle='#ffffff40';ctx.beginPath();ctx.ellipse(r*0.4,-r*0.3,r*0.35,r*0.2,-0.4,0,7);ctx.fill();
+  for(const e of[-1,1]){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(r*0.55,e*r*0.32,r*0.22,0,7);ctx.fill();
+    ctx.fillStyle='#000';ctx.beginPath();ctx.arc(r*0.62,e*r*0.32,r*0.11,0,7);ctx.fill()}
   ctx.restore();
   ctx.fillStyle='#fff';ctx.font=`bold ${Math.max(11,r*0.4)|0}px system-ui`;ctx.textAlign='center';
   ctx.fillText(s.name,s.x,s.y-s.r*1.05);}
+function drawJoy(){if(!joy.on)return;ctx.fillStyle='#ffffff22';ctx.strokeStyle='#ffffff66';ctx.lineWidth=3;
+  ctx.beginPath();ctx.arc(joy.bx,joy.by,60,0,7);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#ffffffaa';ctx.beginPath();ctx.arc(joy.bx+joy.dx*60,joy.by+joy.dy*60,26,0,7);ctx.fill()}
 function draw(){const cx=player.x-W/2,cy=player.y-H/2;
   const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0a4d75');g.addColorStop(1,'#03243a');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
   ctx.save();ctx.translate(-cx,-cy);
@@ -88,7 +92,7 @@ function draw(){const cx=player.x-W/2,cy=player.y-H/2;
   for(const f of food){if(f.x<cx-20||f.x>cx+W+20||f.y<cy-20||f.y>cy+H+20)continue;
     ctx.fillStyle=f.c;ctx.beginPath();ctx.ellipse(f.x,f.y,f.r,f.r*0.6,Math.atan2(f.vy,f.vx),0,7);ctx.fill()}
   [...sharks].filter(s=>s.alive).sort((a,b)=>a.r-b.r).forEach(drawShark);
-  ctx.restore();
+  ctx.restore();drawJoy();
   const score=Math.round(mass(player)/10);best=Math.max(best,score);
   document.getElementById('hud').textContent=`Puan: ${score}  ·  En iyi: ${best}`;
   document.getElementById('board').innerHTML='<b>Sıralama</b><br>'+[...sharks].filter(s=>s.alive).sort((a,b)=>b.r-a.r).slice(0,8)
@@ -98,8 +102,15 @@ function loop(){if(running){step()}draw();requestAnimationFrame(loop)}
 function gameOver(){running=false;const m=document.getElementById('menu');
   document.getElementById('msg').innerHTML=`Yutuldun! 😵 Puan: ${Math.round(mass(player)/10)}<br>Tekrar dene!`;m.style.display='flex'}
 document.getElementById('play').onclick=()=>{reset();running=true;document.getElementById('menu').style.display='none'};
-onpointermove=e=>{mouse.x=e.clientX;mouse.y=e.clientY};
-cv.onpointerdown=e=>{mouse.x=e.clientX;mouse.y=e.clientY;boost=true};onpointerup=()=>boost=false;
+let touch=false;const joy={on:false,id:null,bx:0,by:0,dx:0,dy:0,mag:0};const bst=document.getElementById('bst');
+onpointermove=e=>{if(e.pointerType!=='mouse'){if(e.pointerId===joy.id){let dx=e.clientX-joy.bx,dy=e.clientY-joy.by,d=Math.hypot(dx,dy),m=Math.min(d,60);
+  if(d>0){joy.dx=dx/d*m/60;joy.dy=dy/d*m/60}joy.mag=m}return}mouse.x=e.clientX;mouse.y=e.clientY};
+cv.onpointerdown=e=>{if(e.pointerType==='mouse'){mouse.x=e.clientX;mouse.y=e.clientY;boost=true;return}
+  touch=true;bst.style.display='block';if(joy.id===null)Object.assign(joy,{on:true,id:e.pointerId,bx:e.clientX,by:e.clientY,dx:0,dy:0,mag:0})};
+onpointerup=onpointercancel=e=>{if(e.pointerId===joy.id){joy.on=false;joy.id=null;joy.mag=0}if(e.pointerType==='mouse')boost=false};
+bst.onpointerdown=e=>{e.stopPropagation();boost=true;bst.classList.add('on')};
+bst.onpointerup=bst.onpointerleave=bst.onpointercancel=()=>{boost=false;bst.classList.remove('on')};
+if(matchMedia('(pointer:coarse)').matches){touch=true;bst.style.display='block'}
 onkeydown=e=>{if(e.code==='Space')boost=true};onkeyup=e=>{if(e.code==='Space')boost=false};
 reset();mouse={x:W/2,y:H/2};loop();
 </script>
