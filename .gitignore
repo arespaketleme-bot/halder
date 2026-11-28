@@ -6,3 +6,5 @@ data/
 .env
 .claude/
 *.tmp.mjs
+android/build/
+android/anahtar.jks

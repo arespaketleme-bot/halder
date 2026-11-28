@@ -176,6 +176,7 @@ async function kuyruguCalistir() {
       const dosya = new File([blob], ad, { type: blob.type });
       is.durum.innerHTML = '';
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = ad; a.textContent = '⬇ İndir'; a.className = 'indir';
+      if (ANDROID) a.onclick = e => { e.preventDefault(); androidGonder(dosya, 'kaydet'); };
       const p = document.createElement('button'); p.textContent = 'Paylaş';
       p.onclick = () => paylas(dosya);
       is.durum.append(a, ' ', p); is.cubuk.remove();
@@ -184,7 +185,21 @@ async function kuyruguCalistir() {
   calisiyor = false;
 }
 
+const ANDROID = window.Android && Android.var && Android.var();
+// Uygulama içinde: videoyu parça parça Android tarafına aktar
+async function androidGonder(dosya, islem) {
+  Android.basla(dosya.name);
+  const P = 768 * 1024; // 3'ün katı: base64 parçaları birleşebilir
+  for (let i = 0; i < dosya.size; i += P) {
+    const b = new Uint8Array(await dosya.slice(i, i + P).arrayBuffer());
+    let s = ''; for (let j = 0; j < b.length; j += 8192) s += String.fromCharCode.apply(null, b.subarray(j, j + 8192));
+    Android.parca(btoa(s));
+  }
+  Android.bitir(islem, dosya.type);
+}
+
 async function paylas(dosya) {
+  if (ANDROID) return androidGonder(dosya, 'paylas');
   // Telefonda: paylaşım menüsü açılır, Facebook / Meta Business Suite seçilerek sayfaya gönderilir
   if (navigator.canShare && navigator.canShare({ files: [dosya] })) {
     try { await navigator.share({ files: [dosya], title: $('baslik').value, text: $('altyazi').value }); return; } catch (e) { if (e.name === 'AbortError') return; }
@@ -195,22 +210,33 @@ async function paylas(dosya) {
   alert('Video indirildi. Açılan Meta Business Suite ekranında "Fotoğraf/video ekle" ile yükleyip Hal Kompleksi 33 sayfasında paylaşın.');
 }
 
-$('videolar').onchange = e => {
+function kuyrugaEkle(dosyalar) {
   if (!window.MediaRecorder) { alert('Tarayıcınız video kaydını desteklemiyor. Chrome kullanın.'); return; }
-  for (const dosya of e.target.files) {
+  for (const dosya of dosyalar) {
     const li = document.createElement('li'), cubuk = document.createElement('progress'), durum = document.createElement('span');
     durum.className = 'durum'; durum.textContent = 'Sırada';
     li.append(Object.assign(document.createElement('span'), { textContent: dosya.name }), cubuk, durum);
     $('liste').append(li); kuyruk.push({ dosya, cubuk, durum });
   }
-  e.target.value = ''; kuyruguCalistir();
+  kuyruguCalistir();
+}
+$('videolar').onchange = e => { kuyrugaEkle([...e.target.files]); e.target.value = ''; };
+// Galeriden "Paylaş" ile uygulamaya gönderilen videolar
+window.gelenVideolar = () => {
+  if (!ANDROID) return;
+  const n = Android.gelenSayisi(), l = [];
+  for (let i = 0; i < n; i++) {
+    const tur = Android.gelenTur(i), b = Uint8Array.from(atob(Android.gelenOku(i)), c => c.charCodeAt(0));
+    l.push(new File([b], 'video' + (i + 1) + '.' + (tur.split('/')[1] || 'mp4'), { type: tur }));
+  }
+  Android.gelenTemizle(); if (l.length) kuyrugaEkle(l);
 };
 $('stil').onchange = () => { $('pngAlan').hidden = $('stil').value !== 'png'; onizle(); };
 $('png').onchange = async e => { pngCerceve = await resimYukle(e.target.files[0]); onizle(); };
 $('logo').onchange = async e => { logoImg = await resimYukle(e.target.files[0]); onizle(); };
 ['baslik', 'altyazi', 'renk', 'format'].forEach(id => $(id).oninput = onizle);
 $('sayfa').onclick = () => window.open(SAYFA, '_blank');
-onizle();
+onizle(); gelenVideolar();
 </script>
 </body>
 </html>
