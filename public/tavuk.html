@@ -15,12 +15,14 @@
   button{background:#ffb703;font-weight:700;cursor:pointer}
   #bst{position:fixed;right:calc(24px + env(safe-area-inset-right,0px));bottom:calc(32px + env(safe-area-inset-bottom,0px));width:84px;height:84px;border-radius:50%;background:#ffb70399;font-size:34px;display:none;user-select:none;-webkit-user-select:none;touch-action:none}
   #bst.on{background:#ffb703}
+  #snd{position:fixed;left:calc(12px + env(safe-area-inset-left,0px));top:calc(40px + env(safe-area-inset-top,0px));width:44px;height:44px;padding:0;border-radius:50%;background:#0006;font-size:20px}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="hud"></div>
 <div id="board"></div>
+<button id="snd" aria-label="Ses">🔊</button>
 <button id="bst">⚡</button>
 <div id="menu">
   <h1>🐔 Aç Tavuk</h1>
@@ -62,13 +64,33 @@ function step(){
       const v=Math.min(speed(s),d/8);s.x+=Math.cos(s.a)*v;s.y+=Math.sin(s.a)*v}
     s.x=Math.max(s.r,Math.min(WORLD-s.r,s.x));s.y=Math.max(s.r,Math.min(WORLD-s.r,s.y));
     for(let i=food.length-1;i>=0;i--){const f=food[i];
-      if(Math.hypot(f.x-s.x,f.y-s.y)<s.r){grow(s,f.r);if(s.isP)pop(f.x,f.y,'#ffe066',4,'+'+Math.max(1,Math.round(f.r/3)));food[i]=newFood()}}}
+      if(Math.hypot(f.x-s.x,f.y-s.y)<s.r){grow(s,f.r);if(s.isP){sfx.peck()}if(s.isP)pop(f.x,f.y,'#ffe066',4,'+'+Math.max(1,Math.round(f.r/3)));food[i]=newFood()}}}
   for(const a of sharks)for(const b of sharks){
     if(a===b||!a.alive||!b.alive||a.r<b.r*1.15||(b.safe&&b.safe>Date.now()))continue;
-    if(Math.hypot(a.x-b.x,a.y-b.y)<a.r-b.r*0.3){grow(a,b.r);b.alive=false;pop(b.x,b.y,b.c,18+b.r/2|0,a.isP?'+'+Math.round(mass(b)/10):'',true);
+    if(Math.hypot(a.x-b.x,a.y-b.y)<a.r-b.r*0.3){grow(a,b.r);b.alive=false;if(a.isP)sfx.bawk();else if(Math.hypot(b.x-player.x,b.y-player.y)<700&&!b.isP)sfx.cluck();pop(b.x,b.y,b.c,18+b.r/2|0,a.isP?'+'+Math.round(mass(b)/10):'',true);
       if(b.isP)gameOver();else setTimeout(()=>{Object.assign(b,newShark(b.name))},2000)}}
   for(const f of food){if(f.x<0||f.x>WORLD)f.vx*=-1;if(f.y<0||f.y>WORLD)f.vy*=-1}
 }
+let AC=null,muted=false;try{muted=localStorage.getItem('tavukSes')==='0'}catch(e){}
+const sndBtn=document.getElementById('snd');sndBtn.textContent=muted?'🔇':'🔊';
+sndBtn.onpointerdown=e=>e.stopPropagation();
+sndBtn.onclick=()=>{muted=!muted;sndBtn.textContent=muted?'🔇':'🔊';try{localStorage.setItem('tavukSes',muted?'0':'1')}catch(e){}if(!muted)sfx.peck()};
+function au(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f1,f2,dur,type,vol,delay){const a=au();if(!a||muted)return;const t=a.currentTime+(delay||0),o=a.createOscillator(),g=a.createGain();
+  o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f2),t+dur);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur+0.02)}
+function noise(dur,freq,vol){const a=au();if(!a||muted)return;const n=a.sampleRate*dur|0,b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);const src=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();
+  src.buffer=b;f.type='bandpass';f.frequency.value=freq;g.gain.value=vol;src.connect(f).connect(g).connect(a.destination);src.start()}
+let lastPeck=0;
+const sfx={
+  peck(){const n=performance.now();if(n-lastPeck<60)return;lastPeck=n;tone(1400+Math.random()*400,600,0.05,'square',0.05);noise(0.03,3000,0.25)},
+  cluck(){for(let i=0;i<3;i++)tone(520+i*40,300,0.09,'sawtooth',0.07,i*0.11)},
+  bawk(){tone(500,1100,0.12,'sawtooth',0.09);tone(1100,700,0.35,'sawtooth',0.08,0.12)},
+  lose(){tone(700,180,0.7,'sawtooth',0.09);noise(0.5,1200,0.3)},
+  boost(){tone(200,700,0.25,'triangle',0.06);noise(0.2,2000,0.15)},
+  start(){[523,659,784,1047].forEach((f,i)=>tone(f,f,0.12,'square',0.05,i*0.09))}};
 let parts=[],texts=[];
 function pop(x,y,c,n,txt,feather){for(let i=0;i<n;i++){const an=rnd(0,7),v=rnd(1,feather?6:3);parts.push({x,y,vx:Math.cos(an)*v,vy:Math.sin(an)*v,l:1,c,f:feather,rot:rnd(0,7)})}
   if(txt)texts.push({x,y,t:txt,l:1})}
@@ -144,19 +166,19 @@ function draw(){const z=Math.max(0.45,Math.min(1,Math.pow(30/player.r,0.45))),vw
     .map((s,i)=>`${i+1}. ${s.isP?'<b style="color:#ffb703">':''}${s.name}${s.isP?'</b>':''} — ${Math.round(mass(s)/10)}`).join('<br>');
 }
 function loop(){if(running){step()}draw();requestAnimationFrame(loop)}
-function gameOver(){running=false;const m=document.getElementById('menu');
+function gameOver(){sfx.lose();running=false;const m=document.getElementById('menu');
   document.getElementById('msg').innerHTML=`Yakalandın! 😵 Puan: ${Math.round(mass(player)/10)}<br>Tekrar dene!`;m.style.display='flex'}
-document.getElementById('play').onclick=()=>{reset();running=true;document.getElementById('menu').style.display='none'};
+document.getElementById('play').onclick=()=>{au();sfx.start();reset();running=true;document.getElementById('menu').style.display='none'};
 let touch=false;const joy={on:false,id:null,bx:0,by:0,dx:0,dy:0,mag:0};const bst=document.getElementById('bst');
 onpointermove=e=>{if(e.pointerType!=='mouse'){if(e.pointerId===joy.id){let dx=e.clientX-joy.bx,dy=e.clientY-joy.by,d=Math.hypot(dx,dy),m=Math.min(d,60);
   if(d>0){joy.dx=dx/d*m/60;joy.dy=dy/d*m/60}joy.mag=m}return}mouse.x=e.clientX;mouse.y=e.clientY};
-cv.onpointerdown=e=>{if(e.pointerType==='mouse'){mouse.x=e.clientX;mouse.y=e.clientY;boost=true;return}
+cv.onpointerdown=e=>{if(e.pointerType==='mouse'){mouse.x=e.clientX;mouse.y=e.clientY;if(!boost&&running)sfx.boost();boost=true;return}
   touch=true;bst.style.display='block';if(joy.id===null)Object.assign(joy,{on:true,id:e.pointerId,bx:e.clientX,by:e.clientY,dx:0,dy:0,mag:0})};
 onpointerup=onpointercancel=e=>{if(e.pointerId===joy.id){joy.on=false;joy.id=null;joy.mag=0}if(e.pointerType==='mouse')boost=false};
-bst.onpointerdown=e=>{e.stopPropagation();boost=true;bst.classList.add('on')};
+bst.onpointerdown=e=>{e.stopPropagation();if(!boost)sfx.boost();boost=true;bst.classList.add('on')};
 bst.onpointerup=bst.onpointerleave=bst.onpointercancel=()=>{boost=false;bst.classList.remove('on')};
 if(matchMedia('(pointer:coarse)').matches){touch=true;bst.style.display='block'}
-onkeydown=e=>{if(e.code==='Space')boost=true};onkeyup=e=>{if(e.code==='Space')boost=false};
+onkeydown=e=>{if(e.code==='Space'){if(!boost)sfx.boost();boost=true}};onkeyup=e=>{if(e.code==='Space')boost=false};
 reset();mouse={x:W/2,y:H/2};loop();
 </script>
 </body>
