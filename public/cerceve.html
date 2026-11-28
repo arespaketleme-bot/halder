@@ -41,10 +41,19 @@ a.indir{color:var(--ana);font-weight:600}
 <div class="kart">
   <h2>1. Videolar</h2>
   <input id="videolar" type="file" accept="video/*" multiple>
-  <div class="satir">
-    <div><label>Giriş klibi (isteğe bağlı)</label><input id="giris" type="file" accept="video/*"></div>
-    <div><label>Kapanış klibi (isteğe bağlı)</label><input id="cikis" type="file" accept="video/*"></div>
+  <label>Giriş</label>
+  <select id="girisTur">
+    <option value="logo">Logo animasyonu</option>
+    <option value="klip">Kendi giriş klibim</option>
+    <option value="yok">Giriş yok</option>
+  </select>
+  <div id="logoGirisAlan">
+    <label>Logo animasyonu süresi: <span id="girisSureYazi">3</span> sn</label>
+    <input id="girisSure" type="range" min="2" max="6" step=".5" value="3">
+    <button id="girisOnizle" class="ikinci" type="button">▶ Animasyonu önizle</button>
   </div>
+  <div id="girisKlipAlan" hidden><input id="giris" type="file" accept="video/*"></div>
+  <label>Kapanış klibi (isteğe bağlı)</label><input id="cikis" type="file" accept="video/*">
   <p class="ipucu">Giriş/kapanış kliplerine kendi tanıtımınızı veya yorumunuzu koyabilirsiniz. Her videonun başına ve sonuna aynı çerçeve içinde eklenir.</p>
 
   <h2>2. Yerleşim</h2>
@@ -80,8 +89,9 @@ a.indir{color:var(--ana);font-weight:600}
 
   <h2>4. Marka</h2>
   <label>Başlık (üstte, konuyu anlatın)</label>
-  <input id="baslik" type="text" value="HAL KOMPLEKSİ 33">
-  <label>Logo</label>
+  <input id="baslik" type="text" value="MERSİN HAL KOMPLEKSİ">
+  <label><input id="logoGoster" type="checkbox" checked> Logo çerçevede görünsün</label>
+  <label>Logo değiştir (varsayılan: Mersin Hal Kompleksi)</label>
   <input id="logo" type="file" accept="image/*">
   <label>Filigran / kullanıcı adı</label>
   <input id="filigran" type="text" value="@halkompleksi33">
@@ -122,11 +132,12 @@ Sayfamızı takip edin 👍</textarea>
 </div>
 </main>
 
+<script src="logo-hal.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const tuval = $('tuval'), ctx = tuval.getContext('2d');
 const SAYFA = 'https://www.facebook.com/halkompleksi33';
-let pngCerceve = null, logoImg = null, kuyruk = [], calisiyor = false, onizlemeVideo = null;
+let pngCerceve = null, logoImg = null, girisOnizleBas = null, kuyruk = [], calisiyor = false, onizlemeVideo = null;
 const dosyalar = {};
 
 const resimYukle = f => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = URL.createObjectURL(f); });
@@ -203,9 +214,50 @@ function arkaPlan(c, W, H, t, v, yer) {
   }
 }
 
+// ---------- Logo ----------
+function logoCiz(c, x, y, r, alfa) {
+  c.save(); c.globalAlpha = alfa;
+  c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = r * .3;
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, r * 1.06, 0, 7); c.fill(); c.shadowBlur = 0;
+  c.beginPath(); c.arc(x, y, r, 0, 7); c.clip();
+  c.drawImage(logoImg, x - r, y - r, r * 2, r * 2); c.restore();
+}
+const yumusak = x => 1 - Math.pow(1 - Math.min(Math.max(x, 0), 1), 3);
+const yaylan = x => { x = Math.min(Math.max(x, 0), 1); const k = 1.70158 * 1.525; return 1 + (k + 1) * Math.pow(x - 1, 3) + k * Math.pow(x - 1, 2); };
+
+// Giriş: logo dönerek büyür, halkalar yayılır, başlık ve kullanıcı adı belirir
+function girisCiz(c, W, H, t, sure) {
+  arkaPlan(c, W, H, t, null);
+  const p = t / sure, cx = W / 2, cy = H * .42, R = Math.min(W, H) * .3;
+  for (let i = 0; i < 3; i++) {
+    const q = ((t - .3 - i * .35) / 1.6); if (q <= 0 || q >= 1) continue;
+    c.save(); c.strokeStyle = `rgba(255,255,255,${.6 * (1 - q)})`; c.lineWidth = W * .008 * (1 - q);
+    c.beginPath(); c.arc(cx, cy, R * (1 + q * 1.2), 0, 7); c.stroke(); c.restore();
+  }
+  const s = yaylan(t / .9), don = (1 - yumusak(t / 1.1)) * -Math.PI;
+  if (logoImg && s > 0) {
+    c.save(); c.translate(cx, cy); c.rotate(don); c.scale(s, s); logoCiz(c, 0, 0, R, 1); c.restore();
+    const par = (t * .6) % 2; if (par < 1) { // parlama geçişi
+      c.save(); c.beginPath(); c.arc(cx, cy, R * s, 0, 7); c.clip();
+      const gx = cx - R + par * R * 4, g = c.createLinearGradient(gx - R * .4, 0, gx, 0);
+      g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = g; c.fillRect(cx - R, cy - R, R * 2, R * 2); c.restore();
+    }
+  }
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  const a1 = yumusak((t - .8) / .6), a2 = yumusak((t - 1.2) / .6), fs = W * .075;
+  c.save(); c.globalAlpha = a1; c.fillStyle = '#fff'; c.font = `900 ${fs}px system-ui,sans-serif`;
+  c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 12;
+  c.fillText($('baslik').value, cx, cy + R * 1.45 + (1 - a1) * fs, W * .9); c.restore();
+  c.save(); c.globalAlpha = a2; c.fillStyle = 'rgba(255,255,255,.85)'; c.font = `700 ${fs * .5}px system-ui,sans-serif`;
+  c.fillText($('filigran').value, cx, cy + R * 1.45 + fs * 1.1, W * .9); c.restore();
+  const son = Math.max(0, (t - (sure - .35)) / .35); // sona doğru beyaza açılır
+  if (son > 0) { c.fillStyle = `rgba(255,255,255,${Math.min(son, 1) * .9})`; c.fillRect(0, 0, W, H); }
+}
+
 // ---------- Tek kare ----------
 function kareCiz(c, v, W, H, t) {
-  const yer = yerlesim(W, H, v), r = +$('kose').value * W / 1080;
+  const yer = yerlesim(W, H, v), M = Math.min(W, H), r = +$('kose').value * M / 1080;
   arkaPlan(c, W, H, t, v, yer);
   // videonun gölgesi ve kendisi
   c.save(); c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = W * .03; c.fillStyle = '#000';
@@ -217,19 +269,21 @@ function kareCiz(c, v, W, H, t) {
   // başlık: hafif nefes alan rozet
   const bas = $('baslik').value;
   if (bas) {
-    const fs = W * .062, by = Math.min(yer.ust * .55, yer.y - fs * .9);
+    const fs = M * .062, by = Math.min(yer.ust * .55, yer.y - fs * .9);
     c.font = `900 ${fs}px system-ui,sans-serif`;
-    const tw = Math.min(c.measureText(bas).width, W * .8) + fs, sc = 1 + .02 * Math.sin(t * 2.5);
-    c.save(); c.translate(W / 2, Math.max(by, fs * .9)); c.scale(sc, sc);
+    const lg = logoImg && $('logoGoster').checked, sol = lg ? M * .2 : 0, gen = (W - sol - W * .04) * .92;
+    const ty = lg ? Math.max(by, M * .11) : Math.max(by, fs * .9);
+    const tw = Math.min(c.measureText(bas).width, gen) + fs, sc = 1 + .02 * Math.sin(t * 2.5);
+    c.save(); c.translate(sol + (W - sol) / 2, ty); c.scale(sc, sc);
     c.fillStyle = 'rgba(0,0,0,.45)'; yuvarlak(c, -tw / 2, -fs * .75, tw, fs * 1.5, fs * .4); c.fill();
-    c.fillStyle = '#fff'; c.fillText(bas, 0, 0, W * .8); c.restore();
+    c.fillStyle = '#fff'; c.fillText(bas, 0, 0, gen); c.restore();
   }
-  if (logoImg) { const s = W * .14, o = logoImg.width / logoImg.height; c.drawImage(logoImg, W * .04, W * .04, s * o, s); }
+  if (logoImg && $('logoGoster').checked) logoCiz(c, M * .11, M * .11, M * .07, 1);
 
   // dinamik alt yazı: kayarak girer, aktif kısmı vurgulanır
   const a = altyaziAn(t);
   if (a) {
-    const fs = W * .055, giris = Math.min(1, a.ilerleme * 6), y = Math.min(H - yer.alt * .45, yer.y + yer.h + fs * 1.6);
+    const fs = M * .055, giris = Math.min(1, a.ilerleme * 6), y = Math.min(H - yer.alt * .45, yer.y + yer.h + fs * 1.6);
     c.save(); c.globalAlpha = giris; c.translate(0, (1 - giris) * fs);
     c.font = `800 ${fs}px system-ui,sans-serif`;
     const tw = Math.min(c.measureText(a.yazi).width, W * .86) + fs;
@@ -241,7 +295,7 @@ function kareCiz(c, v, W, H, t) {
   // filigran
   const fl = $('filigran').value;
   if (fl) {
-    const yerT = $('filigranYer').value, fs = W * .03;
+    const yerT = $('filigranYer').value, fs = M * .03;
     c.save(); c.font = `700 ${fs}px system-ui,sans-serif`; c.fillStyle = 'rgba(255,255,255,.7)';
     c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 6;
     if (yerT === 'video') { c.textAlign = 'right'; c.fillText(fl, yer.x + yer.w - fs * .6, yer.y + yer.h - fs * .9); }
@@ -254,7 +308,13 @@ function kareCiz(c, v, W, H, t) {
 
 function onizle(t = performance.now() / 1000) {
   const [W, H] = boyut(); tuval.width = W / 2; tuval.height = H / 2;
-  ctx.setTransform(.5, 0, 0, .5, 0, 0); kareCiz(ctx, onizlemeVideo, W, H, t);
+  ctx.setTransform(.5, 0, 0, .5, 0, 0);
+  if (girisOnizleBas !== null) {
+    const gt = t - girisOnizleBas, sure = +$('girisSure').value;
+    if (gt < sure) return girisCiz(ctx, W, H, gt, sure);
+    girisOnizleBas = null;
+  }
+  kareCiz(ctx, onizlemeVideo, W, H, t);
 }
 (function canli() { if (!calisiyor) onizle(); requestAnimationFrame(canli); })();
 
@@ -274,10 +334,11 @@ async function isle(is) {
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const cx = c.getContext('2d');
   const parcalar = [];
-  if (dosyalar.giris) parcalar.push(await videoAc(dosyalar.giris));
+  const girisTur = $('girisTur').value, logoSure = girisTur === 'logo' ? +$('girisSure').value : 0;
+  if (girisTur === 'klip' && dosyalar.giris) parcalar.push(await videoAc(dosyalar.giris));
   const ana = await videoAc(is.dosya); parcalar.push(ana);
   if (dosyalar.cikis) parcalar.push(await videoAc(dosyalar.cikis));
-  const toplam = parcalar.reduce((a, v) => a + (v.duration || 0), 0) || 1;
+  const toplam = parcalar.reduce((a, v) => a + (v.duration || 0), 0) + logoSure || 1;
 
   const ac = new AudioContext(), hedef = ac.createMediaStreamDestination();
   const bagla = (el, sev) => { const g = ac.createGain(); g.gain.value = sev; ac.createMediaElementSource(el).connect(g).connect(hedef); };
@@ -290,18 +351,20 @@ async function isle(is) {
   const veri = []; kayit.ondataavailable = e => e.data.size && veri.push(e.data);
   const bitti = new Promise(r => kayit.onstop = r);
 
-  let gecen = 0, aktif = parcalar[0], bas = performance.now();
+  let gecen = 0, aktif = parcalar[0], bas = performance.now(), logoda = logoSure > 0;
   let ciz = true;
   const dongu = () => {
     if (!ciz) return;
     const t = (performance.now() - bas) / 1000;
-    kareCiz(cx, aktif, W, H, t); onizlemeVideo = aktif; onizle(t);
-    is.cubuk.value = (gecen + aktif.currentTime) / toplam;
+    if (logoda) { girisCiz(cx, W, H, t, logoSure); is.cubuk.value = t / toplam; }
+    else { kareCiz(cx, aktif, W, H, t); is.cubuk.value = (gecen + aktif.currentTime) / toplam; }
+    ctx.setTransform(1, 0, 0, 1, 0, 0); tuval.width = W / 2; tuval.height = H / 2; ctx.drawImage(c, 0, 0, W / 2, H / 2);
     requestAnimationFrame(dongu);
   };
   await ac.resume(); kayit.start(1000);
   if (muzik) muzik.play(); if (ses) ses.play();
   dongu();
+  if (logoda) { await new Promise(r => setTimeout(r, logoSure * 1000)); logoda = false; gecen = logoSure; }
   for (const v of parcalar) {
     aktif = v; await v.play(); await new Promise(r => v.onended = r); gecen += v.duration;
   }
@@ -383,7 +446,10 @@ window.gelenVideolar = () => {
 $('arka').onchange = () => $('pngAlan').hidden = $('arka').value !== 'png';
 $('png').onchange = async e => pngCerceve = await resimYukle(e.target.files[0]);
 $('logo').onchange = async e => logoImg = await resimYukle(e.target.files[0]);
-[['olcek', 'olcekYazi'], ['sure', 'sureYazi'], ['ses', 'sesYazi'], ['muzikSes', 'muzikYazi']]
+if (window.HAL_LOGO) { const i = new Image(); i.onload = () => logoImg = i; i.src = HAL_LOGO; }
+$('girisTur').onchange = () => { const v = $('girisTur').value; $('logoGirisAlan').hidden = v !== 'logo'; $('girisKlipAlan').hidden = v !== 'klip'; };
+$('girisOnizle').onclick = () => girisOnizleBas = performance.now() / 1000;
+[['girisSure', 'girisSureYazi'], ['olcek', 'olcekYazi'], ['sure', 'sureYazi'], ['ses', 'sesYazi'], ['muzikSes', 'muzikYazi']]
   .forEach(([i, y]) => $(i).addEventListener('input', () => $(y).textContent = $(i).value));
 $('sayfa').onclick = () => window.open(SAYFA, '_blank');
 gelenVideolar();

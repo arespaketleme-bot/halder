@@ -3,7 +3,7 @@
 set -e; cd "$(dirname "$0")"
 JAR=/usr/lib/android-sdk/platforms/android-23/android.jar; O=build
 rm -rf $O; mkdir -p $O/gen $O/cls $O/assets
-cp ../public/cerceve.html $O/assets/
+cp ../public/cerceve.html ../public/logo-hal.js $O/assets/
 aapt package -f -m -J $O/gen -M AndroidManifest.xml -S res -A $O/assets -I $JAR -F $O/ham.apk
 javac --release 8 -nowarn -cp $JAR -d $O/cls $(find src $O/gen -name '*.java') 2>&1 | grep -v "^warning\|^Note" || true
 dalvik-exchange --dex --output=$O/classes.dex $O/cls
