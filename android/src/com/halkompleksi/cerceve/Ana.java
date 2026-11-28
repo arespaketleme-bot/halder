@@ -121,6 +121,8 @@ public class Ana extends Activity {
 
   class Kopru {
     @JavascriptInterface public boolean var() { return true; }
+    @JavascriptInterface public void ilerleme(String ad, int yuzde, int no, int toplam) { Isleyici.ilerleme(Ana.this, ad, yuzde, no, toplam); }
+    @JavascriptInterface public void isBitti(String ad, String hata, int kalan) { Isleyici.bitti(Ana.this, ad, hata, kalan); }
 
     // Gelen videoyu base64 parçalar halinde sayfaya verir
     @JavascriptInterface public int gelenSayisi() { return gelenler.size(); }

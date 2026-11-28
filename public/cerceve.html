@@ -31,6 +31,8 @@ canvas{width:100%;border-radius:8px;background:#000;display:block}
 .durum,.ipucu{font-size:13px;opacity:.75}
 progress{width:120px}
 a.indir{color:var(--ana);font-weight:600}
+.aktarim{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1c2430;color:#fff;padding:10px 16px;border-radius:20px;font-weight:600;z-index:9}
+.durum{font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -356,32 +358,64 @@ async function isle(is) {
   const bitti = new Promise(r => kayit.onstop = r);
 
   let gecen = 0, aktif = parcalar[0], bas = performance.now(), logoda = logoSure > 0;
-  let ciz = true;
+  let ciz = true, sonYuzde = -1;
   const dongu = () => {
     if (!ciz) return;
     const t = (performance.now() - bas) / 1000;
     if (logoda) { girisCiz(cx, W, H, t, logoSure); is.cubuk.value = t / toplam; }
     else { kareCiz(cx, aktif, W, H, t); is.cubuk.value = (gecen + aktif.currentTime) / toplam; }
-    ctx.setTransform(1, 0, 0, 1, 0, 0); tuval.width = W / 2; tuval.height = H / 2; ctx.drawImage(c, 0, 0, W / 2, H / 2);
-    requestAnimationFrame(dongu);
+    if (!document.hidden) { ctx.setTransform(1, 0, 0, 1, 0, 0); tuval.width = W / 2; tuval.height = H / 2; ctx.drawImage(c, 0, 0, W / 2, H / 2); }
+    const y = Math.min(99, Math.floor(is.cubuk.value * 100));
+    if (y !== sonYuzde) { sonYuzde = y; ilerlemeBildir(is, y); }
   };
+  const birak = tikci(dongu);
   await ac.resume(); kayit.start(1000);
   if (muzik) muzik.play(); if (ses) ses.play();
   dongu();
-  if (logoda) { await new Promise(r => setTimeout(r, logoSure * 1000)); logoda = false; gecen = logoSure; }
+  if (logoda) { await bekle(logoSure * 1000); logoda = false; gecen = logoSure; }
   for (const v of parcalar) {
     aktif = v; await v.play(); await new Promise(r => v.onended = r); gecen += v.duration;
   }
-  ciz = false; muzik && muzik.pause(); ses && ses.pause();
-  await new Promise(r => setTimeout(r, 200)); kayit.stop(); await bitti; ac.close();
+  ciz = false; birak(); muzik && muzik.pause(); ses && ses.pause();
+  await bekle(200); kayit.stop(); await bitti; ac.close();
   return new Blob(veri, { type: (mime || 'video/webm').split(';')[0] });
+}
+
+// ---------- Arka plan zamanlayıcı ----------
+// Uygulama arka plana alınınca requestAnimationFrame durur ve setTimeout yavaşlar.
+// Worker zamanlayıcıları kısılmadığı için kareler bununla çizilir.
+const isci = new Worker(URL.createObjectURL(new Blob([`
+  const z = {};
+  onmessage = e => { const [tur, id, ms] = e.data;
+    if (tur === 'tik') z[id] = setInterval(() => postMessage(id), ms);
+    else if (tur === 'bekle') z[id] = setTimeout(() => postMessage(id), ms);
+    else { clearInterval(z[id]); clearTimeout(z[id]); delete z[id]; } };`], { type: 'text/javascript' })));
+let isciNo = 0; const isciCb = {};
+isci.onmessage = e => isciCb[e.data] && isciCb[e.data]();
+function tikci(f) { const id = ++isciNo; isciCb[id] = f; isci.postMessage(['tik', id, 1000 / 30]); return () => { isci.postMessage(['dur', id]); delete isciCb[id]; }; }
+function bekle(ms) { return new Promise(r => { const id = ++isciNo; isciCb[id] = () => { delete isciCb[id]; r(); }; isci.postMessage(['bekle', id, ms]); }); }
+
+// ---------- İlerleme ve bildirim ----------
+let isSayac = { no: 0, toplam: 0 };
+function ilerlemeBildir(is, y) {
+  is.durum.textContent = `İşleniyor %${y}` + (isSayac.toplam > 1 ? ` (${isSayac.no}/${isSayac.toplam})` : '');
+  document.title = `%${y} · Hal Kompleksi Paylaşım`;
+  if (ANDROID && Android.ilerleme) Android.ilerleme(is.dosya.name, y, isSayac.no, isSayac.toplam);
+}
+function bitisBildir(ad, hata) {
+  document.title = 'Hal Kompleksi Paylaşım';
+  if (ANDROID && Android.isBitti) return Android.isBitti(ad, hata || '', kuyruk.length);
+  if (document.hidden && window.Notification && Notification.permission === 'granted')
+    new Notification(hata ? 'Video işlenemedi' : 'Video hazır ✅', { body: hata || ad + ' paylaşılmaya hazır', icon: window.HAL_LOGO });
 }
 
 async function kuyruguCalistir() {
   if (calisiyor) return; calisiyor = true;
+  if (!ANDROID && window.Notification && Notification.permission === 'default') Notification.requestPermission();
+  isSayac = { no: 0, toplam: kuyruk.length };
   while (kuyruk.length) {
-    const is = kuyruk.shift();
-    is.durum.textContent = 'İşleniyor (video gerçek sürede oynatılarak kaydedilir)…';
+    const is = kuyruk.shift(); isSayac.no++; isSayac.toplam = Math.max(isSayac.toplam, isSayac.no + kuyruk.length);
+    ilerlemeBildir(is, 0);
     try {
       const blob = await isle(is), uz = blob.type.includes('mp4') ? 'mp4' : 'webm';
       const ad = is.dosya.name.replace(/\.[^.]+$/, '') + '_cerceveli.' + uz;
@@ -391,8 +425,9 @@ async function kuyruguCalistir() {
       if (ANDROID) a.onclick = e => { e.preventDefault(); androidGonder(dosya, 'kaydet'); };
       const p = document.createElement('button'); p.textContent = 'Paylaş';
       p.onclick = () => paylas(dosya);
-      is.durum.append(a, ' ', p); is.cubuk.remove();
-    } catch (e) { is.durum.textContent = 'Hata: ' + e.message; }
+      is.durum.append('✅ ', a, ' ', p); is.cubuk.remove();
+      bitisBildir(ad);
+    } catch (e) { is.durum.textContent = 'Hata: ' + e.message; bitisBildir(is.dosya.name, e.message); }
   }
   calisiyor = false;
 }
@@ -401,12 +436,17 @@ const ANDROID = window.Android && Android.var && Android.var();
 // Uygulama içinde: videoyu parça parça Android tarafına aktar
 async function androidGonder(dosya, islem) {
   Android.basla(dosya.name);
+  const bilgi = document.createElement('div'); bilgi.className = 'aktarim';
+  document.body.append(bilgi);
   const P = 768 * 1024; // 3'ün katı: base64 parçaları birleşebilir
   for (let i = 0; i < dosya.size; i += P) {
     const b = new Uint8Array(await dosya.slice(i, i + P).arrayBuffer());
     let s = ''; for (let j = 0; j < b.length; j += 8192) s += String.fromCharCode.apply(null, b.subarray(j, j + 8192));
     Android.parca(btoa(s));
+    bilgi.textContent = (islem === 'paylas' ? 'Paylaşıma hazırlanıyor %' : 'Kaydediliyor %') + Math.round(Math.min(i + P, dosya.size) / dosya.size * 100);
+    await bekle(0);
   }
+  bilgi.remove();
   Android.bitir(islem, dosya.type);
 }
 
