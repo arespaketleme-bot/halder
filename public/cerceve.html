@@ -9,22 +9,26 @@
 @media (prefers-color-scheme:dark){:root{--bg:#12161c;--kart:#1c222b;--yazi:#e8edf3;--cizgi:#2f3843}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--yazi);font:15px/1.45 system-ui,sans-serif}
-main{max-width:960px;margin:0 auto;padding:16px}
+main{max-width:1000px;margin:0 auto;padding:16px}
 h1{font-size:22px;margin:4px 0 12px}
+h2{font-size:15px;margin:16px 0 4px;padding-top:12px;border-top:1px solid var(--cizgi)}
+h2:first-child{border:0;margin-top:0;padding-top:0}
 .kart{background:var(--kart);border:1px solid var(--cizgi);border-radius:12px;padding:14px;margin-bottom:14px}
-.izgara{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.izgara{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
 @media(max-width:720px){.izgara{grid-template-columns:1fr}}
-label{display:block;font-weight:600;margin:10px 0 4px}
-input[type=text],select{width:100%;padding:9px;border:1px solid var(--cizgi);border-radius:8px;background:var(--bg);color:var(--yazi)}
+.yapiskan{position:sticky;top:8px}
+label{display:block;font-weight:600;margin:10px 0 4px;font-size:14px}
+input[type=text],select,textarea{width:100%;padding:9px;border:1px solid var(--cizgi);border-radius:8px;background:var(--bg);color:var(--yazi);font:inherit}
+input[type=range]{width:100%}
 input[type=color]{width:48px;height:36px;border:0;background:none}
 button{padding:10px 14px;border:0;border-radius:8px;background:var(--ana);color:#fff;font-weight:600;cursor:pointer}
 button.ikinci{background:#5b6573}
-button:disabled{opacity:.5}
 canvas{width:100%;border-radius:8px;background:#000;display:block}
 .satir{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.satir>*{flex:1}
 .liste{list-style:none;padding:0;margin:8px 0 0}
 .liste li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--cizgi);flex-wrap:wrap}
-.durum{font-size:13px;opacity:.8}
+.durum,.ipucu{font-size:13px;opacity:.75}
 progress{width:120px}
 a.indir{color:var(--ana);font-weight:600}
 </style>
@@ -34,47 +38,86 @@ a.indir{color:var(--ana);font-weight:600}
 <h1>📹 Hal Kompleksi 33 – Video Paylaşım Penceresi</h1>
 
 <div class="izgara">
-  <div class="kart">
-    <label>1. Videoları seç (birden fazla olabilir)</label>
-    <input id="videolar" type="file" accept="video/*" multiple>
+<div class="kart">
+  <h2>1. Videolar</h2>
+  <input id="videolar" type="file" accept="video/*" multiple>
+  <div class="satir">
+    <div><label>Giriş klibi (isteğe bağlı)</label><input id="giris" type="file" accept="video/*"></div>
+    <div><label>Kapanış klibi (isteğe bağlı)</label><input id="cikis" type="file" accept="video/*"></div>
+  </div>
+  <p class="ipucu">Giriş/kapanış kliplerine kendi tanıtımınızı veya yorumunuzu koyabilirsiniz. Her videonun başına ve sonuna aynı çerçeve içinde eklenir.</p>
 
-    <label>2. Çerçeve</label>
-    <select id="stil">
-      <option value="bant">Alt bant + üst başlık</option>
-      <option value="kenar">Kalın kenarlık</option>
-      <option value="png">Kendi PNG çerçevem (şeffaf)</option>
-    </select>
-    <div id="pngAlan" hidden><input id="png" type="file" accept="image/png"></div>
-
-    <label>Üst başlık</label>
-    <input id="baslik" type="text" value="HAL KOMPLEKSİ 33">
-    <label>Alt yazı</label>
-    <input id="altyazi" type="text" value="facebook.com/halkompleksi33">
-    <label>Logo (isteğe bağlı)</label>
-    <input id="logo" type="file" accept="image/*">
-
-    <label>Renk / Format</label>
-    <div class="satir">
-      <input id="renk" type="color" value="#0b7a3b">
-      <select id="format" style="width:auto">
-        <option value="1080x1350">Dikey 4:5 (Facebook akış)</option>
-        <option value="1080x1920">Reels 9:16</option>
+  <h2>2. Yerleşim</h2>
+  <div class="satir">
+    <div><label>Format</label>
+      <select id="format">
+        <option value="1080x1920">Reels / TikTok / Shorts 9:16</option>
+        <option value="1080x1350">Dikey 4:5 (akış)</option>
         <option value="1080x1080">Kare 1:1</option>
         <option value="1920x1080">Yatay 16:9</option>
-      </select>
-    </div>
+      </select></div>
+    <div><label>Video konumu</label>
+      <select id="konum"><option value="orta">Orta</option><option value="ust">Üst</option><option value="alt">Alt</option></select></div>
+  </div>
+  <label>Video boyutu: <span id="olcekYazi">65</span>%</label>
+  <input id="olcek" type="range" min="40" max="100" value="65">
+  <label>Köşe yuvarlaklığı</label>
+  <input id="kose" type="range" min="0" max="60" value="28">
+
+  <h2>3. Arka plan</h2>
+  <select id="arka">
+    <option value="sekil">Hareketli soyut şekiller</option>
+    <option value="partikul">Partiküller</option>
+    <option value="gradyan">Akan renk geçişi</option>
+    <option value="blur">Videonun bulanık hali</option>
+    <option value="png">Kendi PNG çerçevem (şeffaf, en üste)</option>
+  </select>
+  <div id="pngAlan" hidden><input id="png" type="file" accept="image/png"></div>
+  <div class="satir">
+    <div><label>Ana renk</label><input id="renk" type="color" value="#0b7a3b"></div>
+    <div><label>İkinci renk</label><input id="renk2" type="color" value="#0a2a4a"></div>
   </div>
 
-  <div class="kart">
-    <label style="margin-top:0">Önizleme</label>
-    <canvas id="tuval"></canvas>
-    <p class="durum">Çerçeve video atılır atılmaz otomatik uygulanır.</p>
+  <h2>4. Marka</h2>
+  <label>Başlık (üstte, konuyu anlatın)</label>
+  <input id="baslik" type="text" value="HAL KOMPLEKSİ 33">
+  <label>Logo</label>
+  <input id="logo" type="file" accept="image/*">
+  <label>Filigran / kullanıcı adı</label>
+  <input id="filigran" type="text" value="@halkompleksi33">
+  <label>Filigran konumu</label>
+  <select id="filigranYer"><option value="video">Video üzerinde (sağ alt)</option><option value="alt">Ekranın altında</option><option value="gezen">Yavaşça gezen</option></select>
+
+  <h2>5. Alt yazılar</h2>
+  <textarea id="altyazilar" rows="4">Taze ürünler her sabah
+Toptan ve perakende satış
+Sayfamızı takip edin 👍</textarea>
+  <p class="ipucu">Her satır sırayla gösterilir. Süre vermek için satırın başına saniye yazın: <code>5 | Merhaba</code></p>
+  <label>Satır başına süre: <span id="sureYazi">3</span> sn</label>
+  <input id="sure" type="range" min="1" max="10" value="3">
+
+  <h2>6. Ses</h2>
+  <label>Fon müziği (telifsiz)</label>
+  <input id="muzik" type="file" accept="audio/*">
+  <label>Seslendirme (kendi sesiniz)</label>
+  <input id="seslendirme" type="file" accept="audio/*">
+  <label>Orijinal ses: <span id="sesYazi">100</span>% · Müzik: <span id="muzikYazi">25</span>%</label>
+  <div class="satir">
+    <input id="ses" type="range" min="0" max="100" value="100">
+    <input id="muzikSes" type="range" min="0" max="100" value="25">
   </div>
 </div>
 
+<div class="kart yapiskan">
+  <label style="margin-top:0">Önizleme</label>
+  <canvas id="tuval"></canvas>
+  <p class="durum">Ayarlar her videoya otomatik uygulanır.</p>
+</div>
+</div>
+
 <div class="kart">
-  <div class="satir"><strong style="flex:1">İşlenen videolar</strong>
-    <button id="sayfa" class="ikinci">Facebook sayfasını aç</button></div>
+  <div class="satir"><strong>İşlenen videolar</strong>
+    <button id="sayfa" class="ikinci" style="flex:0 0 auto">Facebook sayfasını aç</button></div>
   <ul id="liste" class="liste"></ul>
 </div>
 </main>
@@ -83,86 +126,188 @@ a.indir{color:var(--ana);font-weight:600}
 const $ = id => document.getElementById(id);
 const tuval = $('tuval'), ctx = tuval.getContext('2d');
 const SAYFA = 'https://www.facebook.com/halkompleksi33';
-let pngCerceve = null, logoImg = null, kuyruk = [], calisiyor = false;
+let pngCerceve = null, logoImg = null, kuyruk = [], calisiyor = false, onizlemeVideo = null;
+const dosyalar = {};
 
 const resimYukle = f => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = URL.createObjectURL(f); });
 const boyut = () => $('format').value.split('x').map(Number);
 
-function cerceveCiz(c, W, H) {
-  const renk = $('renk').value, stil = $('stil').value;
-  if (stil === 'png' && pngCerceve) { c.drawImage(pngCerceve, 0, 0, W, H); return; }
-  const ust = H * 0.09, alt = H * 0.08;
-  c.fillStyle = renk;
-  if (stil === 'kenar') {
-    const k = W * 0.035;
-    c.fillRect(0, 0, W, k); c.fillRect(0, H - k, W, k); c.fillRect(0, 0, k, H); c.fillRect(W - k, 0, k, H);
-  }
-  c.fillRect(0, 0, W, ust); c.fillRect(0, H - alt, W, alt);
-  c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.font = `800 ${ust * 0.45}px system-ui,sans-serif`;
-  c.fillText($('baslik').value, W / 2, ust / 2, W * 0.75);
-  c.font = `600 ${alt * 0.4}px system-ui,sans-serif`;
-  c.fillText($('altyazi').value, W / 2, H - alt / 2, W * 0.9);
-  if (logoImg) { const s = ust * 0.8, o = logoImg.width / logoImg.height; c.drawImage(logoImg, ust * 0.15, ust * 0.1, s * o, s); }
+// ---------- Alt yazı zamanlaması ----------
+function altyaziListesi() {
+  const v = +$('sure').value; let t = 0;
+  return $('altyazilar').value.split('\n').map(s => s.trim()).filter(Boolean).map(s => {
+    const m = s.match(/^(\d+(?:\.\d+)?)\s*\|\s*(.*)$/), d = m ? +m[1] : v, yazi = m ? m[2] : s;
+    const o = { bas: t, son: t + d, yazi }; t += d; return o;
+  });
+}
+function altyaziAn(t) {
+  const l = altyaziListesi(); if (!l.length) return null;
+  const top = l[l.length - 1].son, tt = t % top; // liste bitince başa döner
+  const a = l.find(x => tt >= x.bas && tt < x.son); if (!a) return null;
+  return { yazi: a.yazi, ilerleme: (tt - a.bas) / (a.son - a.bas) };
 }
 
-// Videoyu çerçevenin içine sığdırır (siyah boşluk yerine bulanık arka plan)
-function kareCiz(c, v, W, H) {
-  const stil = $('stil').value, png = stil === 'png' && pngCerceve;
-  const ust = png ? 0 : H * 0.09, alt = png ? 0 : H * 0.08, k = stil === 'kenar' ? W * 0.035 : 0;
-  const x0 = k, y0 = ust, w = W - 2 * k, h = H - ust - alt;
-  c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
-  if (v && v.videoWidth) {
-    const vo = v.videoWidth / v.videoHeight;
-    c.save(); c.filter = 'blur(30px) brightness(.6)';
-    const bs = Math.max(w / v.videoWidth, h / v.videoHeight) * 1.1;
-    c.drawImage(v, x0 + (w - v.videoWidth * bs) / 2, y0 + (h - v.videoHeight * bs) / 2, v.videoWidth * bs, v.videoHeight * bs);
+// ---------- Yerleşim ----------
+function yerlesim(W, H, v) {
+  const ust = H * 0.14, alt = H * 0.16, olcek = $('olcek').value / 100;
+  const vw = v && v.videoWidth ? v.videoWidth : 16, vh = v && v.videoHeight ? v.videoHeight : 9;
+  const maxW = W * olcek, maxH = (H - ust - alt) * Math.max(olcek, .9);
+  const s = Math.min(maxW / vw, maxH / vh), w = vw * s, h = vh * s, x = (W - w) / 2;
+  const k = $('konum').value;
+  const y = k === 'ust' ? ust : k === 'alt' ? H - alt - h : ust + (H - ust - alt - h) / 2;
+  return { x, y, w, h, ust, alt };
+}
+
+function yuvarlak(c, x, y, w, h, r) { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); }
+
+// ---------- Arka planlar ----------
+const parcaciklar = Array.from({ length: 70 }, (_, i) => ({ x: Math.random(), y: Math.random(), r: .002 + Math.random() * .008, h: .02 + Math.random() * .05, f: Math.random() * 6 }));
+const sekiller = Array.from({ length: 7 }, (_, i) => ({ x: Math.random(), y: Math.random(), r: .15 + Math.random() * .25, hx: .3 + Math.random(), hy: .3 + Math.random(), f: i }));
+
+function arkaPlan(c, W, H, t, v, yer) {
+  const r1 = $('renk').value, r2 = $('renk2').value, tur = $('arka').value;
+  const g = c.createLinearGradient(0, 0, W * Math.cos(t * .1) + W, H);
+  g.addColorStop(0, r2); g.addColorStop(1, r1);
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  if (tur === 'blur' && v && v.videoWidth) {
+    c.save(); c.filter = 'blur(40px) brightness(.55) saturate(1.3)';
+    const s = Math.max(W / v.videoWidth, H / v.videoHeight) * 1.15;
+    c.drawImage(v, (W - v.videoWidth * s) / 2, (H - v.videoHeight * s) / 2, v.videoWidth * s, v.videoHeight * s);
     c.restore();
-    const s = Math.min(w / v.videoWidth, h / v.videoHeight), dw = v.videoWidth * s, dh = v.videoHeight * s;
-    c.drawImage(v, x0 + (w - dw) / 2, y0 + (h - dh) / 2, dw, dh);
+  } else if (tur === 'sekil') {
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (const s of sekiller) {
+      const x = W * (s.x + .15 * Math.sin(t * .2 * s.hx + s.f)), y = H * (s.y + .1 * Math.cos(t * .15 * s.hy + s.f)), R = W * s.r;
+      const rg = c.createRadialGradient(x, y, 0, x, y, R);
+      rg.addColorStop(0, 'rgba(255,255,255,.16)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = rg; c.beginPath(); c.arc(x, y, R, 0, 7); c.fill();
+    }
+    c.restore();
+    c.save(); c.strokeStyle = 'rgba(255,255,255,.08)'; c.lineWidth = W * .004;
+    for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(W / 2, H / 2, W * (.2 + i * .15) + Math.sin(t * .5 + i) * W * .02, 0, 7); c.stroke(); }
+    c.restore();
+  } else if (tur === 'partikul') {
+    c.fillStyle = 'rgba(255,255,255,.55)';
+    for (const p of parcaciklar) {
+      const y = ((p.y - t * p.h) % 1 + 1) % 1, x = p.x + .01 * Math.sin(t + p.f);
+      c.globalAlpha = .3 + .4 * Math.sin(t * 2 + p.f) ** 2;
+      c.beginPath(); c.arc(x * W, y * H, p.r * W, 0, 7); c.fill();
+    }
+    c.globalAlpha = 1;
+  } else if (tur === 'gradyan') {
+    for (let i = 0; i < 3; i++) {
+      c.fillStyle = `rgba(255,255,255,${.05 + i * .02})`; c.beginPath(); c.moveTo(0, H);
+      for (let x = 0; x <= W; x += W / 40) c.lineTo(x, H * (.55 + i * .12) + Math.sin(x / W * 6 + t * (.6 + i * .3)) * H * .04);
+      c.lineTo(W, H); c.fill();
+    }
   }
-  cerceveCiz(c, W, H);
 }
 
-let onizlemeVideo = null;
-function onizle() {
+// ---------- Tek kare ----------
+function kareCiz(c, v, W, H, t) {
+  const yer = yerlesim(W, H, v), r = +$('kose').value * W / 1080;
+  arkaPlan(c, W, H, t, v, yer);
+  // videonun gölgesi ve kendisi
+  c.save(); c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = W * .03; c.fillStyle = '#000';
+  yuvarlak(c, yer.x, yer.y, yer.w, yer.h, r); c.fill(); c.restore();
+  if (v && v.videoWidth) { c.save(); yuvarlak(c, yer.x, yer.y, yer.w, yer.h, r); c.clip(); c.drawImage(v, yer.x, yer.y, yer.w, yer.h); c.restore(); }
+  c.save(); c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = W * .005; yuvarlak(c, yer.x, yer.y, yer.w, yer.h, r); c.stroke(); c.restore();
+
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  // başlık: hafif nefes alan rozet
+  const bas = $('baslik').value;
+  if (bas) {
+    const fs = W * .062, by = Math.min(yer.ust * .55, yer.y - fs * .9);
+    c.font = `900 ${fs}px system-ui,sans-serif`;
+    const tw = Math.min(c.measureText(bas).width, W * .8) + fs, sc = 1 + .02 * Math.sin(t * 2.5);
+    c.save(); c.translate(W / 2, Math.max(by, fs * .9)); c.scale(sc, sc);
+    c.fillStyle = 'rgba(0,0,0,.45)'; yuvarlak(c, -tw / 2, -fs * .75, tw, fs * 1.5, fs * .4); c.fill();
+    c.fillStyle = '#fff'; c.fillText(bas, 0, 0, W * .8); c.restore();
+  }
+  if (logoImg) { const s = W * .14, o = logoImg.width / logoImg.height; c.drawImage(logoImg, W * .04, W * .04, s * o, s); }
+
+  // dinamik alt yazı: kayarak girer, aktif kısmı vurgulanır
+  const a = altyaziAn(t);
+  if (a) {
+    const fs = W * .055, giris = Math.min(1, a.ilerleme * 6), y = Math.min(H - yer.alt * .45, yer.y + yer.h + fs * 1.6);
+    c.save(); c.globalAlpha = giris; c.translate(0, (1 - giris) * fs);
+    c.font = `800 ${fs}px system-ui,sans-serif`;
+    const tw = Math.min(c.measureText(a.yazi).width, W * .86) + fs;
+    c.fillStyle = 'rgba(255,255,255,.95)'; yuvarlak(c, (W - tw) / 2, y - fs * .8, tw, fs * 1.6, fs * .3); c.fill();
+    c.fillStyle = $('renk').value; yuvarlak(c, (W - tw) / 2, y + fs * .65, tw * a.ilerleme, fs * .15, 2); c.fill();
+    c.fillStyle = '#111'; c.fillText(a.yazi, W / 2, y, W * .86); c.restore();
+  }
+
+  // filigran
+  const fl = $('filigran').value;
+  if (fl) {
+    const yerT = $('filigranYer').value, fs = W * .03;
+    c.save(); c.font = `700 ${fs}px system-ui,sans-serif`; c.fillStyle = 'rgba(255,255,255,.7)';
+    c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 6;
+    if (yerT === 'video') { c.textAlign = 'right'; c.fillText(fl, yer.x + yer.w - fs * .6, yer.y + yer.h - fs * .9); }
+    else if (yerT === 'alt') c.fillText(fl, W / 2, H - fs * 1.5);
+    else c.fillText(fl, yer.x + yer.w * (.5 + .35 * Math.sin(t * .3)), yer.y + yer.h * (.5 + .4 * Math.sin(t * .23 + 1)));
+    c.restore();
+  }
+  if ($('arka').value === 'png' && pngCerceve) c.drawImage(pngCerceve, 0, 0, W, H);
+}
+
+function onizle(t = performance.now() / 1000) {
   const [W, H] = boyut(); tuval.width = W / 2; tuval.height = H / 2;
-  ctx.setTransform(.5, 0, 0, .5, 0, 0); kareCiz(ctx, onizlemeVideo, W, H);
+  ctx.setTransform(.5, 0, 0, .5, 0, 0); kareCiz(ctx, onizlemeVideo, W, H, t);
 }
+(function canli() { if (!calisiyor) onizle(); requestAnimationFrame(canli); })();
 
+// ---------- Kayıt ----------
 function mimeSec() {
   return ['video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm']
     .find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
 }
+const videoAc = f => new Promise((coz, red) => {
+  const v = document.createElement('video'); v.src = URL.createObjectURL(f); v.playsInline = true; v.preload = 'auto';
+  v.onloadedmetadata = () => coz(v); v.onerror = () => red(new Error(f.name + ' açılamadı'));
+});
+const sesAc = f => { const a = new Audio(URL.createObjectURL(f)); a.loop = true; return a; };
 
-function isle(is) {
-  return new Promise((coz, red) => {
-    const [W, H] = boyut();
-    const c = document.createElement('canvas'); c.width = W; c.height = H;
-    const cx = c.getContext('2d');
-    const v = document.createElement('video');
-    v.src = URL.createObjectURL(is.dosya); v.playsInline = true; v.crossOrigin = 'anonymous';
-    v.onerror = () => red(new Error('Video açılamadı'));
-    v.onloadedmetadata = async () => {
-      onizlemeVideo = v;
-      const akis = c.captureStream(30);
-      try {
-        const ac = new AudioContext(), kaynak = ac.createMediaElementSource(v), hedef = ac.createMediaStreamDestination();
-        kaynak.connect(hedef); hedef.stream.getAudioTracks().forEach(t => akis.addTrack(t));
-      } catch (e) { /* ses yoksa sessiz devam */ }
-      const mime = mimeSec(), kayit = new MediaRecorder(akis, { mimeType: mime, videoBitsPerSecond: 6e6 });
-      const parcalar = [];
-      kayit.ondataavailable = e => e.data.size && parcalar.push(e.data);
-      kayit.onstop = () => coz(new Blob(parcalar, { type: (mime || 'video/webm').split(';')[0] }));
-      const dongu = () => {
-        kareCiz(cx, v, W, H); onizle();
-        is.cubuk.value = v.currentTime / (v.duration || 1);
-        if (!v.ended) requestAnimationFrame(dongu);
-      };
-      v.onended = () => setTimeout(() => kayit.stop(), 200);
-      kayit.start(1000); await v.play(); dongu();
-    };
-  });
+async function isle(is) {
+  const [W, H] = boyut();
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const cx = c.getContext('2d');
+  const parcalar = [];
+  if (dosyalar.giris) parcalar.push(await videoAc(dosyalar.giris));
+  const ana = await videoAc(is.dosya); parcalar.push(ana);
+  if (dosyalar.cikis) parcalar.push(await videoAc(dosyalar.cikis));
+  const toplam = parcalar.reduce((a, v) => a + (v.duration || 0), 0) || 1;
+
+  const ac = new AudioContext(), hedef = ac.createMediaStreamDestination();
+  const bagla = (el, sev) => { const g = ac.createGain(); g.gain.value = sev; ac.createMediaElementSource(el).connect(g).connect(hedef); };
+  parcalar.forEach(v => bagla(v, v === ana ? $('ses').value / 100 : 1));
+  const muzik = dosyalar.muzik && sesAc(dosyalar.muzik); if (muzik) bagla(muzik, $('muzikSes').value / 100);
+  const ses = dosyalar.seslendirme && sesAc(dosyalar.seslendirme); if (ses) { ses.loop = false; bagla(ses, 1); }
+
+  const akis = c.captureStream(30); hedef.stream.getAudioTracks().forEach(t => akis.addTrack(t));
+  const mime = mimeSec(), kayit = new MediaRecorder(akis, { mimeType: mime, videoBitsPerSecond: 8e6 });
+  const veri = []; kayit.ondataavailable = e => e.data.size && veri.push(e.data);
+  const bitti = new Promise(r => kayit.onstop = r);
+
+  let gecen = 0, aktif = parcalar[0], bas = performance.now();
+  let ciz = true;
+  const dongu = () => {
+    if (!ciz) return;
+    const t = (performance.now() - bas) / 1000;
+    kareCiz(cx, aktif, W, H, t); onizlemeVideo = aktif; onizle(t);
+    is.cubuk.value = (gecen + aktif.currentTime) / toplam;
+    requestAnimationFrame(dongu);
+  };
+  await ac.resume(); kayit.start(1000);
+  if (muzik) muzik.play(); if (ses) ses.play();
+  dongu();
+  for (const v of parcalar) {
+    aktif = v; await v.play(); await new Promise(r => v.onended = r); gecen += v.duration;
+  }
+  ciz = false; muzik && muzik.pause(); ses && ses.pause();
+  await new Promise(r => setTimeout(r, 200)); kayit.stop(); await bitti; ac.close();
+  return new Blob(veri, { type: (mime || 'video/webm').split(';')[0] });
 }
 
 async function kuyruguCalistir() {
@@ -200,19 +345,17 @@ async function androidGonder(dosya, islem) {
 
 async function paylas(dosya) {
   if (ANDROID) return androidGonder(dosya, 'paylas');
-  // Telefonda: paylaşım menüsü açılır, Facebook / Meta Business Suite seçilerek sayfaya gönderilir
   if (navigator.canShare && navigator.canShare({ files: [dosya] })) {
-    try { await navigator.share({ files: [dosya], title: $('baslik').value, text: $('altyazi').value }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.share({ files: [dosya], title: $('baslik').value }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
-  // Bilgisayarda: dosya indirilir, sayfanın gönderi ekranı açılır
   const a = document.createElement('a'); a.href = URL.createObjectURL(dosya); a.download = dosya.name; a.click();
   window.open('https://business.facebook.com/latest/composer', '_blank');
   alert('Video indirildi. Açılan Meta Business Suite ekranında "Fotoğraf/video ekle" ile yükleyip Hal Kompleksi 33 sayfasında paylaşın.');
 }
 
-function kuyrugaEkle(dosyalar) {
+function kuyrugaEkle(liste) {
   if (!window.MediaRecorder) { alert('Tarayıcınız video kaydını desteklemiyor. Chrome kullanın.'); return; }
-  for (const dosya of dosyalar) {
+  for (const dosya of liste) {
     const li = document.createElement('li'), cubuk = document.createElement('progress'), durum = document.createElement('span');
     durum.className = 'durum'; durum.textContent = 'Sırada';
     li.append(Object.assign(document.createElement('span'), { textContent: dosya.name }), cubuk, durum);
@@ -220,7 +363,11 @@ function kuyrugaEkle(dosyalar) {
   }
   kuyruguCalistir();
 }
-$('videolar').onchange = e => { kuyrugaEkle([...e.target.files]); e.target.value = ''; };
+$('videolar').onchange = async e => {
+  const l = [...e.target.files]; e.target.value = '';
+  if (l[0]) { try { onizlemeVideo = await videoAc(l[0]); onizlemeVideo.currentTime = .5; } catch (_) {} }
+  kuyrugaEkle(l);
+};
 // Galeriden "Paylaş" ile uygulamaya gönderilen videolar
 window.gelenVideolar = () => {
   if (!ANDROID) return;
@@ -231,12 +378,15 @@ window.gelenVideolar = () => {
   }
   Android.gelenTemizle(); if (l.length) kuyrugaEkle(l);
 };
-$('stil').onchange = () => { $('pngAlan').hidden = $('stil').value !== 'png'; onizle(); };
-$('png').onchange = async e => { pngCerceve = await resimYukle(e.target.files[0]); onizle(); };
-$('logo').onchange = async e => { logoImg = await resimYukle(e.target.files[0]); onizle(); };
-['baslik', 'altyazi', 'renk', 'format'].forEach(id => $(id).oninput = onizle);
+
+['giris', 'cikis', 'muzik', 'seslendirme'].forEach(id => $(id).onchange = e => dosyalar[id] = e.target.files[0]);
+$('arka').onchange = () => $('pngAlan').hidden = $('arka').value !== 'png';
+$('png').onchange = async e => pngCerceve = await resimYukle(e.target.files[0]);
+$('logo').onchange = async e => logoImg = await resimYukle(e.target.files[0]);
+[['olcek', 'olcekYazi'], ['sure', 'sureYazi'], ['ses', 'sesYazi'], ['muzikSes', 'muzikYazi']]
+  .forEach(([i, y]) => $(i).addEventListener('input', () => $(y).textContent = $(i).value));
 $('sayfa').onclick = () => window.open(SAYFA, '_blank');
-onizle(); gelenVideolar();
+gelenVideolar();
 </script>
 </body>
 </html>
