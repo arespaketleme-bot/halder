@@ -1,0 +1,16 @@
+{
+  "name": "facebook-arastirma-ajani",
+  "version": "0.1.0",
+  "description": "Herkese açık Facebook sayfalarını resmi Graph API ile araştıran Claude ajanı",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node ajan.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0"
+  }
+}
